@@ -23,18 +23,43 @@ cc_library_headers {
     defaults: ["generated_kernel_header_defaults"],
 }
 
+lineage_generator {
+    name: "qti_prebuilt_kernel_includes",
+    cmd: "(set -e -o pipefail; cd $(KERNEL_BUILD_OUT_PREFIX).; mkdir -p $(genDir); " +
+        "if [ -n \"$(TARGET_PREBUILT_KERNEL_HEADERS)\" ]; then " +
+        "gzip -d < $(TARGET_PREBUILT_KERNEL_HEADERS) | tar --exclude=usr/include/asm --exclude=usr/include/asm-generic " +
+        "--exclude=usr/include/linux/sched/types.h --exclude=usr/include/linux/signal.h " +
+        "--exclude=usr/include/linux/eventpoll.h " +
+        "-xf - -C $(genDir); fi)",
+    dep_root: ".",
+    dep_files: ["$(TARGET_PREBUILT_KERNEL_HEADERS)"],
+    export_include_dirs: [
+        "usr/audio/include/uapi",
+        "usr/include",
+        "usr/include/audio",
+        "usr/include/audio/include/uapi",
+        "usr/techpack/audio/include",
+    ],
+}
+
+cc_library_headers {
+    name: "qti_prebuilt_kernel_headers",
+    generated_headers: ["qti_prebuilt_kernel_includes"],
+    export_generated_headers: ["qti_prebuilt_kernel_includes"],
+    vendor_available: true,
+    recovery_available: true,
+}
+
+qti_kernel_header_libs = select(soong_config_variable("lineageVarsPlugin", "TARGET_PREBUILT_KERNEL_HEADERS"), {
+    "": ["generated_kernel_headers"],
+    any @ path: ["qti_prebuilt_kernel_headers"],
+    default: ["generated_kernel_headers"],
+})
+
 cc_library_headers {
     name: "qti_kernel_headers",
-    header_libs: select(soong_config_variable("lineageVarsPlugin", "TARGET_PREBUILT_KERNEL_HEADERS"), {
-        "": ["generated_kernel_headers"],
-        any @ path: ["prebuilt_kernel_headers"],
-        default: ["generated_kernel_headers"],
-    }),
-    export_header_lib_headers: select(soong_config_variable("lineageVarsPlugin", "TARGET_PREBUILT_KERNEL_HEADERS"), {
-        "": ["generated_kernel_headers"],
-        any @ path: ["prebuilt_kernel_headers"],
-        default: ["generated_kernel_headers"],
-    }),
+    header_libs: qti_kernel_header_libs,
+    export_header_lib_headers: qti_kernel_header_libs,
     vendor_available: true,
     recovery_available: true,
 }
