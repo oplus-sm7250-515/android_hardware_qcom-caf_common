@@ -25,7 +25,18 @@ cc_library_headers {
 
 cc_library_headers {
     name: "qti_kernel_headers",
-    defaults: ["generated_kernel_header_defaults"],
+    header_libs: select(soong_config_variable("lineageVarsPlugin", "TARGET_PREBUILT_KERNEL_HEADERS"), {
+        "": ["generated_kernel_headers"],
+        any @ path: ["prebuilt_kernel_headers"],
+        default: ["generated_kernel_headers"],
+    }),
+    export_header_lib_headers: select(soong_config_variable("lineageVarsPlugin", "TARGET_PREBUILT_KERNEL_HEADERS"), {
+        "": ["generated_kernel_headers"],
+        any @ path: ["prebuilt_kernel_headers"],
+        default: ["generated_kernel_headers"],
+    }),
+    vendor_available: true,
+    recovery_available: true,
 }
 
 cc_library_headers {
